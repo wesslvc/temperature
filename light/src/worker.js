@@ -30,11 +30,14 @@ const tapSign = (env, ids) => crypto.createHmac('sha256', env.LIGHT_PASS + '\n' 
 const text = (s, status = 200) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
 async function tap(env, ids) {
   const get = (id) => ht(env, '/proxy/ctoc/lights/' + id).then(power, () => null);
-  // 첫 조회에서 로그인이 끝난 뒤 나머지를 묻는다 (동시에 여러 번 로그인하지 않게)
-  const now = [await get(ids[0]), ...await Promise.all(ids.slice(1).map(get))];
+  // 로그인을 먼저 끝내고 한꺼번에 묻는다 (현대HT가 한 번에 0.6초쯤 걸려서 차례로 하면 느리다)
+  if (stale()) await login(env);
+  const now = await Promise.all(ids.map(get));
   if (now.every((x) => x == null)) return text('현대HT가 응답하지 않습니다.', 502);
-  const on = !now.includes(true); let bad = 0; // 하나라도 켜져 있으면 끄고, 다 꺼져 있으면 켠다
-  for (const [i, id] of ids.entries()) if (now[i] !== on && (await ht(env, '/proxy/ctoc/lights/' + id, 'PUT', { commandList: [{ command: 'power', value: on ? 'on' : 'off' }] }).then(power, () => null)) !== on) bad++;
+  const on = !now.includes(true); // 하나라도 켜져 있으면 끄고, 다 꺼져 있으면 켠다
+  const put = (id) => ht(env, '/proxy/ctoc/lights/' + id, 'PUT', { commandList: [{ command: 'power', value: on ? 'on' : 'off' }] }).then(power, () => null);
+  const todo = ids.filter((_, i) => now[i] !== on), did = await Promise.all(todo.map(put)); let bad = 0;
+  for (const [i, id] of todo.entries()) if (did[i] !== on && (await put(id)) !== on) bad++; // 안 된 것만 하나씩 다시
   return bad ? text('전등 ' + bad + '개가 반응하지 않았습니다.', 502) : text(on ? '불을 켰습니다.' : '불을 껐습니다.');
 }
 
@@ -67,8 +70,9 @@ async function login(env) {
   if (b.status !== 200) throw new Err('ht_house');
   jar = c; jarAt = Date.now();
 }
+const stale = () => !jar || Date.now() - jarAt > 20 * 6e4;
 async function ht(env, path, method, body) {
-  if (!jar || Date.now() - jarAt > 20 * 6e4) await login(env);
+  if (stale()) await login(env);
   let r = await raw(env, jar, path, method, body);
   if ([301, 302, 401, 403].includes(r.status)) { jar = null; await login(env); r = await raw(env, jar, path, method, body); }
   if (r.status !== 200 || !r.j?.data) throw new Err('ht_fail');
@@ -77,8 +81,8 @@ async function ht(env, path, method, body) {
 const power = (d) => { const v = d?.statusList?.find((x) => x.command === 'power')?.value; return v === 'on' ? true : v === 'off' ? false : null; };
 async function lights(env) {
   const L = (await ht(env, '/proxy/ctoc/devices?deviceType=light')).deviceList || [], out = [];
-  // 목록에 상태가 없으면 하나씩 읽는다 (HT는 동시에 많이 물으면 오류를 내서 세 개씩)
-  for (let i = 0; i < L.length; i += 3) out.push(...await Promise.all(L.slice(i, i + 3).map(async (d) => {
+  // 목록에 상태가 없으면 하나씩 읽는다 (HT는 동시에 많이 물으면 오류를 내서 여섯 개씩)
+  for (let i = 0; i < L.length; i += 6) out.push(...await Promise.all(L.slice(i, i + 6).map(async (d) => {
     let on = power(d); for (let k = 0; on == null && k < 2; k++) on = await ht(env, '/proxy/ctoc/lights/' + encodeURIComponent(d.id)).then(power, () => null);
     const m = String(d.deviceLocation || '').match(/^(.*?)(\d+)-(\d+)$/); return { id: String(d.id), base: m ? m[1] : d.deviceLocation || '기타', g: m ? m[2] : '', n: m ? +m[3] : 1, on }; })));
   // '침실1-2' = 침실1의 2번, '안방1-2' = 안방의 2번 (묶음이 하나뿐인 방은 숫자를 뗀다)
