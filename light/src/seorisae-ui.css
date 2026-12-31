@@ -1,0 +1,97 @@
+/* SEORISAE UI 1.0 — 서리새 사이트가 같이 쓰는 디자인 언어.
+   seorisae.com, Preen PDF, playcounters, Geogl3, metrofinder 가 이 파일을 그대로 복사해 쓴다.
+   기본은 어두운 화면이다. html[data-theme="light"] 일 때만 밝아진다.
+
+   1. 화면 가운데에는 물건 하나. 지구본·문서·차트·노선도가 빛을 받고 떠 있고, 틀에 넣지 않는다.
+   2. 고르는 띠는 하나, 바닥에 둥글게 떠 있다. 흰 표시가 고른 것으로 미끄러진다.
+   3. 먹색 위에 흰 글자. 색은 자료에만, 한 톤 부드럽게 쓴다.
+   4. 모든 모서리는 둥글다. 띠와 단추는 끝까지, 면은 24. 테두리는 그리지 않는다.
+   5. 움직임은 끊지 않는다. 바뀌는 것은 늘 미끄러지거나 번진다.
+   6. 큰 글자는 이름과 숫자, 그것도 40px까지. 본문 16, 폰에서는 15. 가장 작아도 13px, 대비 4.5 이상.
+   8. 폰에서는 바닥 띠가 화면 폭에 다 들어온다. 이름이 길면 data-n에 짧은 이름을 적는다. 이름과 단추가 첫 화면에 보인다.
+   7. 바닥 오른쪽 끝에 "SEORISAE UI 1.0". */
+:root{
+  color-scheme:dark;
+  --s-bg:#101113;--s-surface:#1b1d20;--s-rise:#1b1d20;--s-soft:#212327;--s-press:#2d3035;--s-line:#2a2c30;--s-line-2:#4d5056;
+  --s-ink:#f4f3f0;--s-ink-2:#bcbec2;--s-ink-3:#979aa0;
+  --s-btn:#f4f3f0;--s-on-btn:#141517;
+  --s-accent:#f4f3f0;--s-on-accent:#141517;--s-accent-ink:#f4f3f0;
+  --s-pop:0 24px 60px -16px rgba(0,0,0,.65);
+  --s-r-1:14px;--s-r-2:24px;--s-r-3:28px;
+  --s-tiny:.8125rem;--s-small:.875rem;--s-body:.9375rem;--s-h2:1.125rem;--s-h1:clamp(1.875rem,2.7vw,2.5rem);
+  --s-font:"Wanted Sans Variable","Wanted Sans",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  --s-pad:40px;--s-bar:76px;--s-dock:54px;
+  --s-ease:cubic-bezier(.3,.9,.25,1);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --s-bg:#f3f2ef;--s-surface:#fff;--s-rise:#fff;--s-soft:#e8e7e3;--s-press:#dcdbd6;--s-line:#deddd8;--s-line-2:#aeada8;
+  --s-ink:#17181a;--s-ink-2:#4a4c50;--s-ink-3:#63656a;
+  --s-btn:#17181a;--s-on-btn:#fff;
+  --s-accent:#17181a;--s-on-accent:#fff;--s-accent-ink:#17181a;
+  --s-pop:0 24px 60px -20px rgba(40,38,32,.28);
+}
+
+/* ── 틀 ── */
+.s-app{position:relative;height:100vh;height:100dvh;min-height:620px;overflow:hidden;background:var(--s-bg);color:var(--s-ink)}
+.s-head{position:relative;z-index:3;display:flex;align-items:center;gap:32px;height:var(--s-bar);padding:0 var(--s-pad)}
+.s-logo{display:flex;align-items:center;gap:12px;color:var(--s-ink);font-size:1.0625rem;font-weight:650;letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.s-logo img{width:32px;height:32px;border-radius:10px;display:block}
+.s-nav{display:flex;gap:4px;margin-left:auto}
+.s-nav a{color:var(--s-ink-3);font-size:.9375rem;font-weight:550;text-decoration:none;padding:9px 14px;border-radius:99px;transition:color .25s ease,background-color .25s ease}
+.s-nav a:hover{color:var(--s-ink)}
+.s-nav a.on{color:var(--s-ink);background:var(--s-soft)}
+.s-stage{position:absolute;inset:0;margin:0}
+
+/* ── 글 자리 ── 무대 왼쪽. 면 없이 글과 단추만 놓는다 */
+.s-pane{position:absolute;z-index:2;left:var(--s-pad);top:50%;width:clamp(320px,29vw,420px);transform:translateY(-52%)}
+.s-pane>small{display:block;font-size:.9375rem;font-weight:550;color:var(--s-ink-3);line-height:1.6}
+.s-pane h2{margin:2px 0 14px;font-size:var(--s-h1);font-weight:650;line-height:1.2;letter-spacing:-.04em;text-wrap:balance}
+.s-pane p{margin:0;font-size:1rem;line-height:1.7;color:var(--s-ink-2);text-wrap:pretty}
+.s-pane.in>*{animation:s-in .7s var(--s-ease) backwards}
+.s-pane.in>:nth-child(2){animation-delay:.04s}.s-pane.in>:nth-child(3){animation-delay:.08s}.s-pane.in>:nth-child(n+4){animation-delay:.13s}
+@keyframes s-in{from{opacity:0;transform:translateY(14px)}}
+
+/* ── 고르는 띠 ── */
+.s-dock{position:relative;display:flex;gap:0;height:var(--s-dock);padding:6px;border-radius:99px;background:var(--s-rise);box-shadow:var(--s-pop)}
+.s-dock-m{position:absolute;left:0;top:6px;bottom:6px;width:0;border-radius:99px;background:var(--s-btn);transition:transform .55s var(--s-ease),width .55s var(--s-ease)}
+.s-dock :is(a,button){position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:0 18px;border:0;border-radius:99px;background:none;color:var(--s-ink-2);font:550 .9375rem/1.2 var(--s-font);letter-spacing:-.015em;white-space:nowrap;text-decoration:none;cursor:pointer;transition:color .3s ease}
+.s-dock :is(a,button):hover{color:var(--s-ink)}
+.s-dock :is(a,button).on{color:var(--s-on-btn);font-weight:600}
+.s-dock :is(a,button):focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
+
+/* ── 단추 ── */
+.s-btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 24px;border:0;border-radius:99px;background:var(--s-btn);color:var(--s-on-btn);font:600 .9375rem/1.2 var(--s-font);letter-spacing:-.015em;text-decoration:none;cursor:pointer;transition:opacity .2s ease,transform .3s var(--s-ease)}
+.s-btn:hover{opacity:.88}.s-btn:active{transform:scale(.97)}
+.s-btn.quiet{background:var(--s-soft);color:var(--s-ink)}.s-btn.quiet:hover{background:var(--s-press);opacity:1}
+.s-btn:focus-visible{outline:2px solid var(--s-ink);outline-offset:3px}
+
+/* ── 바닥 ── 왼쪽 자잘한 것, 가운데 띠, 오른쪽 판 이름 */
+.s-foot{position:absolute;z-index:4;left:0;right:0;bottom:24px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 var(--s-pad);color:var(--s-ink-3);font-size:var(--s-tiny);line-height:1.6}
+.s-foot>:last-child{justify-self:end}
+.s-foot p{margin:0}
+.s-foot a{color:inherit;text-decoration:none}.s-foot>:not(.s-dock) a:hover{color:var(--s-ink)}
+.s-ver{font-size:var(--s-tiny);font-weight:550;color:var(--s-ink-3);white-space:nowrap}
+
+/* 폰 — 물건이 위, 이름과 단추가 그 아래, 띠는 바닥에 한 줄로 다 들어온다 */
+@media (max-width:900px){
+  :root{--s-pad:20px;--s-bar:56px;--s-dock:54px;--s-h1:1.625rem}
+  .s-app{height:auto;min-height:100vh;min-height:100dvh;overflow:visible;overflow-x:clip;display:flex;flex-direction:column;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .s-logo{gap:10px;font-size:1rem}.s-logo img{width:28px;height:28px;border-radius:9px}
+  .s-head{gap:12px}.s-nav a{padding:12px 10px;font-size:.875rem}.s-nav{margin-right:-10px;gap:0}
+  .s-stage{position:relative;inset:auto;flex:none}
+  .s-pane{position:static;width:auto;transform:none;padding:4px var(--s-pad) 24px}
+  .s-pane h2{font-size:var(--s-h1);margin-bottom:8px}
+  .s-pane p{font-size:.9375rem;line-height:1.65}.s-pane>small{font-size:.875rem}
+  .s-btn{min-height:46px}
+  .s-foot{position:static;z-index:auto;margin-top:auto;grid-template-columns:1fr auto}
+  .s-foot>:not(.s-dock) :is(a,button){padding-block:10px}
+  .s-foot>.s-dock,.s-dock.solo{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .s-dock{padding:5px;overflow-x:auto;scrollbar-width:none}.s-dock-m{top:5px;bottom:5px}
+  .s-dock::-webkit-scrollbar{display:none}
+  .s-dock :is(a,button){flex:1 0 auto;justify-content:center;gap:0;padding:0 6px;font-size:.875rem}
+  .s-dock [data-n]{font-size:0}.s-dock [data-n]::after{content:attr(data-n);content:attr(data-n)/"";font-size:.875rem}
+  .s-app::after{content:"";position:fixed;z-index:39;left:0;right:0;bottom:0;height:calc(92px + env(safe-area-inset-bottom,0px));pointer-events:none;background:linear-gradient(transparent,var(--s-bg) 72%)}
+}
+@media (max-width:360px){.s-dock :is(a,button),.s-dock [data-n]::after{font-size:.8125rem}.s-dock [data-n]{font-size:0}.s-dock :is(a,button){padding:0 4px}}
+@media (prefers-reduced-motion:reduce){.s-dock-m,.s-btn,.s-nav a{transition:none}.s-pane.in>*{animation:none}}
