@@ -79,6 +79,11 @@ async function ht(env, path, method, body) {
   return r.j.data;
 }
 const power = (d) => { const v = d?.statusList?.find((x) => x.command === 'power')?.value; return v === 'on' ? true : v === 'off' ? false : null; };
+async function states(env, ids) {
+  const out = {}; if (stale()) await login(env);
+  for (let i = 0; i < ids.length; i += 6) await Promise.all(ids.slice(i, i + 6).map(async (id) => { out[id] = await ht(env, '/proxy/ctoc/lights/' + id).then(power, () => null); }));
+  return out;
+}
 async function lights(env) {
   const L = (await ht(env, '/proxy/ctoc/devices?deviceType=light')).deviceList || [], out = [];
   // 목록에 상태가 없으면 하나씩 읽는다 (HT는 동시에 많이 물으면 오류를 내서 여섯 개씩)
@@ -91,6 +96,13 @@ async function lights(env) {
 }
 
 async function api(req, env, path) {
+  // 켜짐·꺼짐만 다시 확인: /api/states?ids=1,2 (벽 스위치로 바꾼 것을 따라가려고 화면이 자주 부름)
+  if (path === '/api/states' && req.method === 'GET') {
+    const ids = (new URL(req.url).searchParams.get('ids') || '').split(',');
+    if (ids.length > 40 || !ids.every((x) => /^\d{4,10}$/.test(x))) return json({ error: 'bad' }, 400);
+    const s = await states(env, [...new Set(ids)]); if (Object.values(s).every((x) => x == null)) throw new Err('ht_down');
+    return json({ states: s });
+  }
   if (path === '/api/lights' && req.method === 'GET') {
     const L = await lights(env), taps = {}; L.forEach((x) => (taps[x.room] ||= []).push(x.id));
     for (const r in taps) { const ids = taps[r].sort().join('-'); taps[r] = '/t/' + ids + '/' + tapSign(env, ids); }

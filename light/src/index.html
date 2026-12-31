@@ -98,7 +98,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   var TXT={ht_login:'현대HT에 로그인하지 못했습니다. 계정 설정을 확인해 주세요.',ht_house:'현대HT에서 세대를 확인하지 못했습니다. HT_HOUSE 설정을 확인해 주세요.',ht_down:'현대HT가 응답하지 않습니다. 잠시 뒤 다시 해 주세요.',slow:'너무 여러 번 시도했습니다. 1분 뒤에 다시 해 주세요.',pass:'암호키가 다릅니다.'},LOST='연결하지 못했습니다. 다시 해 주세요.';
   // 끈 길이(화면 높이 대비). 들쭉날쭉해야 겹치지 않고 무리로 보인다
   var DROP=[[.5,.68,.4],[.62,.42,.72],[.46,.66],[.7,.48],[.44,.62]],ROOM=[.42,.56,.34];
-  var S=root.dataset.state,L=[],R=[],now='',busy={},stop=false,loading=false,seq=0,el={},grp={},taps={};
+  var S=root.dataset.state,L=[],R=[],now='',busy={},stop=false,loading=false,seq=0,el={},grp={},taps={},hold={},tm=0,miss=0,used=Date.now();
   function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function lampEl(){var b=mk('button','lamp');b.type='button';b.innerHTML='<i class="cord"></i><i class="halo"></i><i class="beam"></i><svg aria-hidden="true"><use href="#lamp"/><use href="#lamp1" class="lit"/></svg><b></b>';return b}
   function put(e,x,y,s){e.style.setProperty('--x',x.toFixed(1)+'px');e.style.setProperty('--y',y.toFixed(1)+'px');e.style.setProperty('--s',s.toFixed(3))}
@@ -171,14 +171,26 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
     function put1(i,v){if(v!==on)bad++;L.forEach(function(x){if(x.id===i)x.on=v==null?old[i]:v})}
     try{(await call('/api/lights',{ids:ids,on:on})).lights.forEach(function(r){put1(r.id,r.on)});if(bad)note('전등 '+bad+'개가 반응하지 않았습니다. 다시 눌러 주세요.')}
     catch(e){ids.forEach(function(i){put1(i,null)});fail(e)}
-    ids.forEach(function(i){delete busy[i]});if(S==='in')paint();
+    ids.forEach(function(i){delete busy[i];hold[i]=Date.now()+3000});if(S==='in')paint();
   }
+  // 벽 스위치로 끈 것도 바로 따라간다. 현대HT가 알려 주지 않아서 화면을 보는 동안만 묻는다: 방은 그 방 전등만 1.5초, 전체는 3초 쉬고 다시.
+  // 2분 동안 안 만지면 15초마다, 오류가 나면 점점 드물게
+  async function sync(){
+    if(!L.length)return load();if(loading||stop||S!=='in'||Object.keys(busy).length)return;loading=true;var s=seq,a=now?of(now):L;
+    try{var j=await call('/api/states?ids='+a.map(function(x){return x.id}).join(','));if(miss){miss=0;note()}
+      if(s===seq&&S==='in'){var ch=false;L.forEach(function(x){var v=j.states[x.id];if(v!=null&&v!==x.on&&!(hold[x.id]>Date.now())){x.on=v;ch=true}});if(ch)paint()}}
+    catch(e){miss++;if(miss>1||e==='ht_login')fail(e)}
+    loading=false;
+  }
+  function tick(now_){clearTimeout(tm);if(document.hidden||S!=='in')return;
+    var w=now_?0:miss?Math.min(30000,3000*Math.pow(2,miss)):Date.now()-used>120000?15000:now?1500:3000;
+    tm=setTimeout(async function(){await sync();tick()},w)}
   function gate(){
     S=S==='setup'?S:'out';L=[];R=[];now='';el={gate:lampEl()};var g=el.gate;g.disabled=true;g.setAttribute('aria-hidden',true);put(g,innerWidth*.6,-300,1);$('#set').className='set';$('#set').replaceChildren(g);
     $('#dock').hidden=$('#acts').hidden=$('#tap').hidden=$('#out').hidden=true;$('#h').textContent='조명';void g.offsetWidth;layout();
     $('#p1').textContent=S==='setup'?'아직 준비 중입니다. 설정이 끝나면 열립니다.':'우리 집 불을 켜고 끕니다.';note();$('#f').hidden=S!=='out';
   }
-  function enter(){S='in';stop=false;$('#f').hidden=true;$('#out').hidden=false;$('#h').textContent='우리 집';$('#p1').textContent='불러오는 중입니다.';note();load()}
+  function enter(){S='in';stop=false;$('#f').hidden=true;$('#out').hidden=false;$('#h').textContent='우리 집';$('#p1').textContent='불러오는 중입니다.';note();load().then(function(){tick()})}
   // 점은 18개까지만: 길이도 드러나지 않게
   function dots(){var n=Math.min(18,$('#pw').value.length),d=$('#dots');d.className=n?'':'nil';d.textContent=n?'':'암호키';for(;n--;)d.append(mk('i'))}
   // Face ID·지문으로 한꺼번에 채워지면 바로 연다 (한 글자씩 칠 때는 기다린다). 방금 '잠그기'를 눌렀으면 칸을 누르기 전까지는 안 연다
@@ -194,13 +206,13 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   $('#a1').onclick=function(){turn((now?of(now):L).filter(function(x){return !x.on}).map(function(x){return x.id}),true)};
   $('#a0').onclick=function(){turn((now?of(now):L).filter(function(x){return x.on}).map(function(x){return x.id}),false)};
   $('#dock').addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;var T=[].slice.call(document.querySelectorAll('#dock a')),n=T[(T.findIndex(function(t){return t.dataset.r===now})+d+T.length)%T.length];n.click();n.focus()});
-  addEventListener('hashchange',function(){if(L.length)show(decodeURIComponent(location.hash.slice(1)))});
+  addEventListener('hashchange',function(){if(L.length){show(decodeURIComponent(location.hash.slice(1)));tick(true)}});
   addEventListener('resize',function(){layout();place(true)});if(document.fonts)document.fonts.ready.then(function(){place(true)});
   var th=$('#th'),name=function(){th.textContent=root.dataset.theme==='light'?'어두운 화면':'밝은 화면'};
   th.onclick=function(){var t=root.dataset.theme==='light'?'dark':'light';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}name()};name();
   gate();if(S!=='setup'&&root.dataset.state==='in')enter();
-  setInterval(function(){if(!document.hidden)load()},20000);
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)load()});
+  document.addEventListener('visibilitychange',function(){used=Date.now();tick(true)});
+  addEventListener('pointerdown',function(){var idle=Date.now()-used>120000;used=Date.now();if(idle)tick(true)},true);
 })();
 </script>
 </body>
