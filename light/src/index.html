@@ -49,6 +49,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
 .s-pane h1{margin:2px 0 14px;font-size:var(--s-h1);font-weight:650;line-height:1.2;letter-spacing:-.045em}
 .s-pane #p2{margin-top:12px;color:var(--s-ink-3);font-size:.9375rem;min-height:1.7em}
 .acts{display:flex;gap:8px;margin-top:22px}
+.tap{display:block;margin-top:14px;padding:8px 0;border:0;border-radius:8px;background:none;color:var(--s-ink-3);font-size:var(--s-small);font-weight:550;cursor:pointer}.tap:hover{color:var(--s-ink)}.tap:focus-visible{outline:2px solid var(--s-ink);outline-offset:4px}
 .s-btn:disabled{opacity:.38;cursor:default;transform:none}
 .pw{display:flex;gap:8px;margin-top:22px;max-width:360px}
 .pw input{flex:1;min-width:0;height:48px;padding:0 22px;border:0;border-radius:99px;background:var(--s-soft);font-size:1rem}
@@ -83,6 +84,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
     <h1 id="h">조명</h1><p id="p1" aria-live="polite"></p><p id="p2" role="status"></p>
     <form class="pw" id="f" hidden><input type="text" name="username" value="light" autocomplete="username" hidden><label><input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="암호키" required><span id="dots" class="nil" aria-hidden="true">암호키</span></label><button class="s-btn">열기</button></form>
     <div class="acts" id="acts" hidden><button type="button" class="s-btn" id="a1">모두 켜기</button><button type="button" class="s-btn quiet" id="a0">모두 끄기</button></div>
+    <button type="button" class="tap" id="tap" hidden>아이폰 뒷면 탭 주소 복사</button>
   </section></main>
   <footer class="s-foot">
     <span><button type="button" class="q" id="th">밝은 화면</button></span>
@@ -96,7 +98,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   var TXT={ht_login:'현대HT에 로그인하지 못했습니다. 계정 설정을 확인해 주세요.',ht_house:'현대HT에서 세대를 확인하지 못했습니다. HT_HOUSE 설정을 확인해 주세요.',ht_down:'현대HT가 응답하지 않습니다. 잠시 뒤 다시 해 주세요.',slow:'너무 여러 번 시도했습니다. 1분 뒤에 다시 해 주세요.',pass:'암호키가 다릅니다.'},LOST='연결하지 못했습니다. 다시 해 주세요.';
   // 끈 길이(화면 높이 대비). 들쭉날쭉해야 겹치지 않고 무리로 보인다
   var DROP=[[.5,.68,.4],[.62,.42,.72],[.46,.66],[.7,.48],[.44,.62]],ROOM=[.42,.56,.34];
-  var S=root.dataset.state,L=[],R=[],now='',busy={},stop=false,loading=false,seq=0,el={},grp={};
+  var S=root.dataset.state,L=[],R=[],now='',busy={},stop=false,loading=false,seq=0,el={},grp={},taps={};
   function mk(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
   function lampEl(){var b=mk('button','lamp');b.type='button';b.innerHTML='<i class="cord"></i><i class="halo"></i><i class="beam"></i><svg aria-hidden="true"><use href="#lamp"/><use href="#lamp1" class="lit"/></svg><b></b>';return b}
   function put(e,x,y,s){e.style.setProperty('--x',x.toFixed(1)+'px');e.style.setProperty('--y',y.toFixed(1)+'px');e.style.setProperty('--s',s.toFixed(3))}
@@ -125,7 +127,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
     R.forEach(function(r){var a=of(r),g=grp[r];g.lastChild.textContent=count(a);g.setAttribute('aria-pressed',lit(a)>0)});
     var a=now?of(now):L,n=lit(a),b=a.some(function(x){return busy[x.id]});
     $('#p1').textContent=!n?(now?'전등 '+a.length+'개가 모두 꺼져 있습니다.':'집 안의 불이 모두 꺼져 있습니다.'):n===a.length?'전등 '+a.length+'개가 모두 켜져 있습니다.':'전등 '+a.length+'개 중 '+n+'개가 켜져 있습니다.';
-    $('#a1').hidden=!now;$('#a1').disabled=b||n===a.length;$('#a0').disabled=b||!n;$('#a0').classList.toggle('quiet',!!now);
+    $('#a1').hidden=$('#tap').hidden=!now;$('#a1').disabled=b||n===a.length;$('#a0').disabled=b||!n;$('#a0').classList.toggle('quiet',!!now);
   }
   function note(t){$('#p2').textContent=t||(S!=='in'||!L.length?'':now?'전등을 누르면 하나씩 켜고 끕니다.':'방을 누르면 그 방이 한꺼번에 켜지고 꺼집니다.')}
   function place(jump){
@@ -157,7 +159,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   async function load(){
     if(loading||stop||S!=='in'||Object.keys(busy).length)return;loading=true;var s=seq;
     try{var j=await call('/api/lights');if(s===seq){
-      var same=j.lights.length===L.length&&j.lights.every(function(x){return el[x.id]});L=j.lights;
+      var same=j.lights.length===L.length&&j.lights.every(function(x){return el[x.id]});L=j.lights;taps=j.taps||{};
       if(!L.length){$('#p1').textContent='전등을 찾지 못했습니다.'}else if(same){paint();note()}else build()}}
     catch(e){if(!L.length&&e!=='auth')$('#p1').textContent='';fail(e)}
     loading=false;
@@ -173,7 +175,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   }
   function gate(){
     S=S==='setup'?S:'out';L=[];R=[];now='';el={gate:lampEl()};var g=el.gate;g.disabled=true;g.setAttribute('aria-hidden',true);put(g,innerWidth*.6,-300,1);$('#set').className='set';$('#set').replaceChildren(g);
-    $('#dock').hidden=$('#acts').hidden=$('#out').hidden=true;$('#h').textContent='조명';void g.offsetWidth;layout();
+    $('#dock').hidden=$('#acts').hidden=$('#tap').hidden=$('#out').hidden=true;$('#h').textContent='조명';void g.offsetWidth;layout();
     $('#p1').textContent=S==='setup'?'아직 준비 중입니다. 설정이 끝나면 열립니다.':'우리 집 불을 켜고 끕니다.';note();$('#f').hidden=S!=='out';
   }
   function enter(){S='in';stop=false;$('#f').hidden=true;$('#out').hidden=false;$('#h').textContent='우리 집';$('#p1').textContent='불러오는 중입니다.';note();load()}
@@ -188,6 +190,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
       // 화면을 새로 열어야 폰이 '암호를 저장할까요?'를 물어본다
       setTimeout(function(){location.reload()},500)}catch(x){opening=false;note(TXT[x]||LOST);if(x==='pass'){$('#pw').value='';had=0;dots()}$('#pw').focus()}};
   $('#out').onclick=async function(){try{await call('/api/logout',{});locked=true;opening=false;had=0;$('#pw').value='';dots();gate()}catch(e){fail(e)}};
+  $('#tap').onclick=function(){navigator.clipboard.writeText(location.origin+taps[now]).then(function(){note('주소를 복사했습니다. 단축어 앱의 ‘URL 콘텐츠 가져오기’에 붙여 넣으세요.')},function(){note('복사하지 못했습니다. 다시 눌러 주세요.')})};
   $('#a1').onclick=function(){turn((now?of(now):L).filter(function(x){return !x.on}).map(function(x){return x.id}),true)};
   $('#a0').onclick=function(){turn((now?of(now):L).filter(function(x){return x.on}).map(function(x){return x.id}),false)};
   $('#dock').addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;var T=[].slice.call(document.querySelectorAll('#dock a')),n=T[(T.findIndex(function(t){return t.dataset.r===now})+d+T.length)%T.length];n.click();n.focus()});

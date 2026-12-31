@@ -24,6 +24,20 @@ function authed(req, env) {
   return !!m && +m[1] > Date.now() && same(m[2], sign(env, m[1]));
 }
 
+// ---- 단축어(아이폰 뒷면 탭) ----
+// 방마다 주소 하나: /t/전등번호들/서명. 그 전등들을 켜고 끄는 것만 된다. LIGHT_PASS를 바꾸면 예전 주소는 못 쓴다
+const tapSign = (env, ids) => crypto.createHmac('sha256', env.LIGHT_PASS + '\n' + env.HT_PW).update('tap:' + ids).digest('base64url').slice(0, 32);
+const text = (s, status = 200) => new Response(s, { status, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+async function tap(env, ids) {
+  const get = (id) => ht(env, '/proxy/ctoc/lights/' + id).then(power, () => null);
+  // 첫 조회에서 로그인이 끝난 뒤 나머지를 묻는다 (동시에 여러 번 로그인하지 않게)
+  const now = [await get(ids[0]), ...await Promise.all(ids.slice(1).map(get))];
+  if (now.every((x) => x == null)) return text('현대HT가 응답하지 않습니다.', 502);
+  const on = !now.includes(true); let bad = 0; // 하나라도 켜져 있으면 끄고, 다 꺼져 있으면 켠다
+  for (const [i, id] of ids.entries()) if (now[i] !== on && (await ht(env, '/proxy/ctoc/lights/' + id, 'PUT', { commandList: [{ command: 'power', value: on ? 'on' : 'off' }] }).then(power, () => null)) !== on) bad++;
+  return bad ? text('전등 ' + bad + '개가 반응하지 않았습니다.', 502) : text(on ? '불을 켰습니다.' : '불을 껐습니다.');
+}
+
 // ---- 현대HT ----
 // 웹앱의 CryptoJS.AES.encrypt(text, PASS)와 같은 형식
 function enc(text) {
@@ -73,7 +87,11 @@ async function lights(env) {
 }
 
 async function api(req, env, path) {
-  if (path === '/api/lights' && req.method === 'GET') return json({ lights: await lights(env) });
+  if (path === '/api/lights' && req.method === 'GET') {
+    const L = await lights(env), taps = {}; L.forEach((x) => (taps[x.room] ||= []).push(x.id));
+    for (const r in taps) { const ids = taps[r].sort().join('-'); taps[r] = '/t/' + ids + '/' + tapSign(env, ids); }
+    return json({ lights: L, taps });
+  }
   if (path === '/api/lights' && req.method === 'POST') {
     const b = await req.json().catch(() => null), ids = b?.ids;
     if (typeof b?.on !== 'boolean' || !Array.isArray(ids) || !ids.length || ids.length > 40 || !ids.every((x) => /^\d{4,10}$/.test(x))) return json({ error: 'bad' }, 400);
@@ -96,6 +114,12 @@ export default {
       }
       if (Object.hasOwn(FILES, path)) return new Response(FILES[path][0], { headers: { 'content-type': FILES[path][1], 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
       if (path === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n');
+      const t = path.match(/^\/t\/(\d{4,10}(?:-\d{4,10}){0,9})\/([\w-]{32})$/);
+      if (t && ready(env) && same(t[2], tapSign(env, t[1]))) {
+        // 브라우저로 잘못 열거나 메신저 미리보기가 건드려도 불이 바뀌지 않게
+        if (!['GET', 'POST'].includes(req.method) || req.headers.get('sec-fetch-dest') === 'document' || /bot|facebookexternalhit|kakaotalk-scrap|preview/i.test(req.headers.get('user-agent') || '')) return text('이 주소는 단축어에서만 씁니다.', 403);
+        return await tap(env, t[1].split('-'));
+      }
       if (!path.startsWith('/api/')) return new Response('Not found', { status: 404 });
       if (!ready(env)) return json({ error: 'setup' }, 503);
       // 다른 사이트에서 몰래 보내는 요청 막기
