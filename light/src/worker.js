@@ -38,7 +38,7 @@ async function tap(env, ids) {
   const put = (id) => ht(env, '/proxy/ctoc/lights/' + id, 'PUT', { commandList: [{ command: 'power', value: on ? 'on' : 'off' }] }).then(power, () => null);
   const todo = ids.filter((_, i) => now[i] !== on), did = await Promise.all(todo.map(put)); let bad = 0;
   for (const [i, id] of todo.entries()) if (did[i] !== on && (await put(id)) !== on) bad++; // 안 된 것만 하나씩 다시
-  return bad ? text('전등 ' + bad + '개가 반응하지 않았습니다.', 502) : text(on ? '불을 켰습니다.' : '불을 껐습니다.');
+  return bad ? text('전등 ' + bad + '개가 반응하지 않았습니다.', 502) : text(on ? '켜짐' : '꺼짐');
 }
 
 // ---- 현대HT ----
