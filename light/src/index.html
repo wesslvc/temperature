@@ -179,10 +179,15 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   function enter(){S='in';stop=false;$('#f').hidden=true;$('#out').hidden=false;$('#h').textContent='우리 집';$('#p1').textContent='불러오는 중입니다.';note();load()}
   // 점은 18개까지만: 길이도 드러나지 않게
   function dots(){var n=Math.min(18,$('#pw').value.length),d=$('#dots');d.className=n?'':'nil';d.textContent=n?'':'암호키';for(;n--;)d.append(mk('i'))}
-  $('#pw').oninput=$('#pw').onchange=dots;
-  $('#f').onsubmit=async function(e){e.preventDefault();note('확인하는 중입니다.');
-    try{await call('/api/login',{pass:$('#pw').value});$('#pw').value='';dots();el.gate.classList.add('on');enter()}catch(x){note(TXT[x]||LOST);if(x==='pass'){$('#pw').value='';dots()}$('#pw').focus()}};
-  $('#out').onclick=async function(){try{await call('/api/logout',{});gate()}catch(e){fail(e)}};
+  // Face ID·지문으로 한꺼번에 채워지면 바로 연다 (한 글자씩 칠 때는 기다린다). 방금 '잠그기'를 눌렀으면 칸을 누르기 전까지는 안 연다
+  var had=0,locked=false;$('#pw').onfocus=function(){locked=false};
+  $('#pw').oninput=$('#pw').onchange=function(){var n=$('#pw').value.length,jump=n-had>=8;had=n;dots();if(jump&&!locked)$('#f').requestSubmit()};
+  var opening=false;
+  $('#f').onsubmit=async function(e){e.preventDefault();if(opening)return;opening=true;note('확인하는 중입니다.');
+    try{await call('/api/login',{pass:$('#pw').value});el.gate.classList.add('on');note();
+      // 화면을 새로 열어야 폰이 '암호를 저장할까요?'를 물어본다
+      setTimeout(function(){location.reload()},500)}catch(x){opening=false;note(TXT[x]||LOST);if(x==='pass'){$('#pw').value='';had=0;dots()}$('#pw').focus()}};
+  $('#out').onclick=async function(){try{await call('/api/logout',{});locked=true;opening=false;had=0;$('#pw').value='';dots();gate()}catch(e){fail(e)}};
   $('#a1').onclick=function(){turn((now?of(now):L).filter(function(x){return !x.on}).map(function(x){return x.id}),true)};
   $('#a0').onclick=function(){turn((now?of(now):L).filter(function(x){return x.on}).map(function(x){return x.id}),false)};
   $('#dock').addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;var T=[].slice.call(document.querySelectorAll('#dock a')),n=T[(T.findIndex(function(t){return t.dataset.r===now})+d+T.length)%T.length];n.click();n.focus()});
