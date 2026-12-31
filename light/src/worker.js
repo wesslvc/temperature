@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import page from './index.html';
+import icon from './icon.svg';
+import apple from './apple-icon.png';
 import ui from './seorisae-ui.css'; // seorisae.com/seorisae-ui.css 를 그대로 복사한 것
 // 우리 집 조명 스위치. 현대HT 홈서비스 웹앱과 같은 요청으로 조명만 읽고 켜고 끈다.
 // 비밀값이 하나라도 없거나 LIGHT_PASS가 8자보다 짧으면 아무것도 열리지 않는다.
@@ -9,6 +11,10 @@ const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
 const ready = (env) => !!(env.HT_ID && env.HT_PW && (env.HT_HOUSE || '').split('/').length === 3 && (env.LIGHT_PASS || '').length >= 8);
 const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 class Err extends Error { constructor(code, status = 502) { super(code); this.code = code; this.status = status; } }
+
+// 누구나 받는 파일 (화면 꾸밈뿐)
+const MANIFEST = JSON.stringify({ name: '조명', short_name: '조명', start_url: '/', display: 'standalone', background_color: '#101113', theme_color: '#101113', icons: [{ src: '/icon.svg', type: 'image/svg+xml', sizes: 'any', purpose: 'any maskable' }, { src: '/apple-icon.png', type: 'image/png', sizes: '180x180' }] });
+const FILES = { '/seorisae-ui.css': [ui, 'text/css; charset=utf-8'], '/icon.svg': [icon, 'image/svg+xml'], '/apple-icon.png': [apple, 'image/png'], '/manifest.webmanifest': [MANIFEST, 'application/manifest+json'] };
 
 // 로그인 표: 만료시각.서명 (비밀번호를 바꾸면 모든 기기가 풀린다)
 const sign = (env, exp) => crypto.createHmac('sha256', env.LIGHT_PASS + '\n' + env.HT_PW).update('light:' + exp).digest('base64url');
@@ -86,9 +92,9 @@ export default {
         const nonce = crypto.randomBytes(16).toString('base64');
         const state = !ready(env) ? 'setup' : authed(req, env) ? 'in' : 'out';
         return new Response(page.replaceAll('__NONCE__', nonce).replace('__STATE__', state), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=31536000',
-          'content-security-policy': "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
+          'content-security-policy': "default-src 'none'; script-src 'nonce-" + nonce + "'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net; img-src 'self'; manifest-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'" } });
       }
-      if (path === '/seorisae-ui.css') return new Response(ui, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
+      if (Object.hasOwn(FILES, path)) return new Response(FILES[path][0], { headers: { 'content-type': FILES[path][1], 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' } });
       if (path === '/robots.txt') return new Response('User-agent: *\nDisallow: /\n');
       if (!path.startsWith('/api/')) return new Response('Not found', { status: 404 });
       if (!ready(env)) return json({ error: 'setup' }, 503);

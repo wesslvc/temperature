@@ -3,7 +3,7 @@
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
+  "rules": [{ "type": "Text", "globs": ["**/*.css", "**/*.svg"], "fallthrough": true }, { "type": "Data", "globs": ["**/*.png"], "fallthrough": true }],
   "workers_dev": false,
   "preview_urls": false,
   "routes": [{ "pattern": "light.seorisae.com", "custom_domain": true }],

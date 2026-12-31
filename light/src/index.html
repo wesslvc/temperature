@@ -7,14 +7,16 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#101113">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23212327'/%3E%3Cpath d='M31 0h2v20h-2z' fill='%23979aa0'/%3E%3Cpath d='M12 42c0-13 9-22 20-22s20 9 20 22z' fill='%23f4f3f0'/%3E%3Ccircle cx='32' cy='43' r='6' fill='%23f0c96b'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <link rel="stylesheet" href="/seorisae-ui.css">
 <script nonce="__NONCE__">try{if(localStorage.getItem('theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <style>
-:root{--shade:#4a4e56;--shade-2:#26282c;--rim:#17181b;--cord:#4d5056;--warm:240,201,107;--beam:.34}
-:root[data-theme="light"]{--shade:#fff;--shade-2:#cfcdc6;--rim:#a9a79f;--cord:#aeada8;--warm:246,196,84;--beam:.6}
+:root{--shade:#4a4e56;--shade-2:#26282c;--rim:#17181b;--cord:#4d5056;--warm:255,146,98;--beam:.36}
+:root[data-theme="light"]{--shade:#fff;--shade-2:#cfcdc6;--rim:#a9a79f;--cord:#aeada8;--warm:255,140,88;--beam:.5}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--s-bg)}
 body{color:var(--s-ink);font:400 var(--s-body)/1.7 var(--s-font);word-break:keep-all;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
@@ -40,7 +42,6 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
 .grp span{color:var(--s-ink-3);font-size:var(--s-tiny);line-height:1.5;white-space:nowrap}
 .set:not(.home) .grp{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s ease,visibility 0s .3s}
 .grp:focus-visible{outline:2px solid var(--s-ink);outline-offset:4px}
-.s-logo svg{width:32px;height:32px;border-radius:10px;display:block}
 .s-nav button,.s-foot .q{border:0;background:none;cursor:pointer}
 .s-nav button{color:var(--s-ink-3);font-size:.9375rem;font-weight:550;padding:9px 14px;border-radius:99px;margin-right:-14px}.s-nav button:hover,.s-foot .q:hover{color:var(--s-ink)}
 .s-foot .q{padding:0}
@@ -59,7 +60,7 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
 .pw input:focus-visible{outline:2px solid var(--s-ink);outline-offset:2px}
 @media (max-width:900px){
   .air{left:50%}.s-head{order:-2;background:linear-gradient(var(--s-bg) 78%,transparent)}.s-stage{order:-1;height:min(100vw,48vh)}
-  .s-logo svg{width:28px;height:28px;border-radius:9px}.s-nav button{padding:12px 10px;font-size:.875rem;margin-right:0}
+  .s-nav button{padding:12px 10px;font-size:.875rem;margin-right:0}
   .grp strong{font-size:.9375rem}.acts{margin-top:16px}.acts .s-btn{flex:1}.pw{max-width:none;margin-top:16px}
 }
 @media (prefers-reduced-motion:reduce){.lamp,.lamp *,.grp{transition:none!important}}
@@ -70,12 +71,12 @@ button,input{font:inherit;color:inherit}[hidden]{display:none!important}
   <linearGradient id="g0" x1="0" y1="0" x2="1" y2=".6"><stop offset="0" stop-color="var(--shade)"/><stop offset="1" stop-color="var(--shade-2)"/></linearGradient>
   <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="rgb(var(--warm))" stop-opacity="0"/><stop offset="1" stop-color="rgb(var(--warm))" stop-opacity=".75"/></linearGradient>
   <symbol id="lamp" viewBox="0 0 200 130" overflow="visible"><circle cx="100" cy="101" r="17" fill="var(--shade-2)"/><path d="M20 100C20 52 52 25 88 21V9a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v12c36 4 68 31 68 79z" fill="url(#g0)"/><ellipse cx="100" cy="100" rx="80" ry="8" fill="var(--rim)"/></symbol>
-  <symbol id="lamp1" viewBox="0 0 200 130" overflow="visible"><circle cx="100" cy="101" r="17" fill="#fff6dc"/><path d="M20 100C20 52 52 25 88 21V9a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v12c36 4 68 31 68 79z" fill="url(#g1)"/><ellipse cx="100" cy="100" rx="80" ry="8" fill="rgb(var(--warm))"/><ellipse cx="100" cy="100" rx="58" ry="5" fill="#fff6dc"/></symbol>
+  <symbol id="lamp1" viewBox="0 0 200 130" overflow="visible"><circle cx="100" cy="101" r="17" fill="#fff0e6"/><path d="M20 100C20 52 52 25 88 21V9a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v12c36 4 68 31 68 79z" fill="url(#g1)"/><ellipse cx="100" cy="100" rx="80" ry="8" fill="rgb(var(--warm))"/><ellipse cx="100" cy="100" rx="58" ry="5" fill="#fff0e6"/></symbol>
 </defs></svg>
 <div class="s-app">
   <div class="s-stage" id="stage"><i class="air"></i><div class="set" id="set"></div></div>
   <header class="s-head">
-    <a class="s-logo" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="var(--s-soft)" d="M0 0h64v64H0z"/><path d="M31 0h2v20h-2z" fill="var(--s-ink-3)"/><path d="M12 42c0-13 9-22 20-22s20 9 20 22z" fill="var(--s-ink)"/><circle cx="32" cy="43" r="6" fill="rgb(var(--warm))"/></svg>조명</a>
+    <a class="s-logo" href="/"><img src="/icon.svg" alt="">조명</a>
     <nav class="s-nav" aria-label="계정"><button type="button" id="out" hidden>잠그기</button></nav>
   </header>
   <main><section class="s-pane in" id="pane">
